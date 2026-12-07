@@ -1,0 +1,52 @@
+# Domain suites (profile `default`, features/domain): no browser, no web server. The protected documents are requested
+# through the HTTP kernel of the test app inside the Behat process (tests/Behat/Service/Visitor.php), which covers
+# routing, the firewalls of config/packages/security.yaml, the bundle's request matcher, authenticator and user
+# provider, the session and the rendered document or login page; the bundle has no Studio part, so there is no other
+# profile.
+default:
+    suites:
+        domain_document_auth_protection:
+            contexts: &domain_contexts
+                - CoreShop\Bundle\TestBundle\Context\Hook\DoctrineORMContext
+                - CoreShop\Bundle\TestBundle\Context\Hook\PimcoreDaoContext
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Hook\DocumentAuthContext
+
+                - CoreShop\Bundle\TestBundle\Context\Transform\SharedStorageContext
+                - CoreShop\Bundle\TestBundle\Context\Transform\DocumentContext
+                - CoreShop\Bundle\TestBundle\Context\Transform\SiteContext
+
+                - CoreShop\Bundle\TestBundle\Context\Setup\DocumentContext
+                - CoreShop\Bundle\TestBundle\Context\Setup\SiteContext
+                - CoreShop\Bundle\TestBundle\Context\Setup\StudioUserContext
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\DocumentContext
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\ConfigurationContext
+
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\VisitorContext
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\ConfigurationContext
+            filters:
+                tags: "@domain&&@document_auth_protection"
+
+        domain_document_auth_basic_auth:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@document_auth_basic_auth"
+
+        domain_document_auth_login_form:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@document_auth_login_form"
+
+        domain_document_auth_session:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@document_auth_session"
+
+        domain_document_auth_pimcore_users:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@document_auth_pimcore_users"
+
+        domain_document_auth_configuration:
+            contexts: *domain_contexts
+            filters:
+                tags: "@domain&&@document_auth_configuration"

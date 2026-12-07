@@ -22,12 +22,13 @@
         "pimcore/pimcore": "^2026.2"
     },
     "require-dev": {
+        "coreshop/core-shop": "2026.x-dev as 2026.3.1",
         "coreshop/test-setup": "dev-main",
         "symfony/runtime": "^7.4",
         "symfony/dotenv": "^7.0",
         "pimcore/studio-backend-bundle": "^2026.1",
         "pimcore/studio-ui-bundle": "^2026.2",
-        "phpunit/phpunit": "^12.5"
+        "phpunit/phpunit": "^11.5 || ^12.5"
     },
     "autoload": {
         "psr-4": {
@@ -36,7 +37,8 @@
     },
     "autoload-dev": {
         "classmap": [
-            "Kernel.php"
+            "Kernel.php",
+            "BehatKernel.php"
         ],
         "psr-4": {
             "CORS\\Bundle\\DocumentAuthBundle\\Tests\\": "tests/",

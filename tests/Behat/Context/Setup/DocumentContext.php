@@ -87,11 +87,12 @@ final class DocumentContext implements Context
     }
 
     /**
-     * Sets one property as an editor does, inheritable (as the bundle predefines them) unless the step says otherwise. A checkbox ("bool") takes
-     * "true" or "false".
+     * Sets one property as an editor does, inheritable (as the bundle predefines them) unless the step says otherwise. A
+     * checkbox ("bool") takes "true" or "false". The value is captured with its quotes: the testing kit transforms every
+     * step argument that starts with "document" into a document (e.g. "document-auth/customer.html.twig").
      */
-    #[Given('/^the document "([^"]+)" has the (text|bool|select) property "([^"]+)" with the value "([^"]*)"$/')]
-    #[Given('/^the document "([^"]+)" has the (text|bool|select) property "([^"]+)" with the value "([^"]*)", (not inheritable)$/')]
+    #[Given('/^the document "([^"]+)" has the (text|bool|select) property "([^"]+)" with the value ("[^"]*")$/')]
+    #[Given('/^the document "([^"]+)" has the (text|bool|select) property "([^"]+)" with the value ("[^"]*"), (not inheritable)$/')]
     public function theDocumentHasTheProperty(
         string $path,
         string $type,
@@ -99,6 +100,7 @@ final class DocumentContext implements Context
         string $value,
         ?string $notInheritable = null,
     ): void {
+        $value = substr($value, 1, -1);
         $document = $this->get($path);
         $document->setProperty($name, $type, 'bool' === $type ? 'true' === $value : $value, false, null === $notInheritable);
         $document->save();
@@ -115,7 +117,7 @@ final class DocumentContext implements Context
     #[Given('/^the language of the document "([^"]+)" is "([^"]+)"$/')]
     public function theLanguageOfTheDocumentIs(string $path, string $language): void
     {
-        $this->theDocumentHasTheProperty($path, 'text', 'language', $language);
+        $this->theDocumentHasTheProperty($path, 'text', 'language', '"' . $language . '"');
     }
 
     #[Given('/^the document "([^"]+)" is unpublished$/')]

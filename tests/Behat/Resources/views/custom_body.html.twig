@@ -1,0 +1,12 @@
+{# Test app: extends the bundle's template and replaces its body block (docs/02-login-form.md, warning on the body block) #}
+{% extends '@CORSDocumentAuth/login.html.twig' %}
+
+{% block body %}
+    <form method="post" action="{{ action }}">
+        <h2>Members only</h2>
+        <input type="text" name="_username">
+        <input type="password" name="_password">
+        {{ block('hidden_fields') }}
+        <button type="submit">Enter</button>
+    </form>
+{% endblock %}

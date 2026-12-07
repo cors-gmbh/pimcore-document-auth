@@ -20,6 +20,7 @@ default:
                 - CoreShop\Bundle\TestBundle\Context\Setup\StudioUserContext
                 - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\DocumentContext
                 - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\ConfigurationContext
+                - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\PimcoreUserContext
 
                 - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\VisitorContext
                 - CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\ConfigurationContext

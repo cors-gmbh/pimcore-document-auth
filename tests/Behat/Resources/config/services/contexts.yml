@@ -56,6 +56,10 @@ services:
         tags:
             - { name: fob.context_service }
 
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\PimcoreUserContext:
+        tags:
+            - { name: fob.context_service }
+
     # Domain
 
     CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\VisitorContext:

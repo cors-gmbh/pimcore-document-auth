@@ -1,0 +1,17 @@
+{# Test app: a login template that does not extend the bundle's template (docs/02-login-form.md, "Writing your own template") #}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+<body>
+<form method="post" action="{{ action }}">
+    <p>document: {{ document.fullPath }}</p>
+    <p>last username: {{ last_username }}</p>
+    <p>action: {{ action }}</p>
+    {% if error %}<div role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>{% endif %}
+    <input type="text" name="_username" value="{{ last_username }}">
+    <input type="password" name="_password">
+    <input type="hidden" name="{{ form_marker }}" value="1">
+    {% if csrf_token %}<input type="hidden" name="_csrf_token" value="{{ csrf_token }}">{% endif %}
+    <button type="submit">Enter</button>
+</form>
+</body>
+</html>

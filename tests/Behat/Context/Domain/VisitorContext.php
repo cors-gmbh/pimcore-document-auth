@@ -122,6 +122,13 @@ final class VisitorContext implements Context
         Assert::same($response->getStatusCode(), 200, sprintf('The Studio login answered %d: %s', $response->getStatusCode(), mb_substr((string) $response->getContent(), 0, 500)));
     }
 
+    #[When('/^the visitor loses the session cookie$/')]
+    public function theVisitorLosesTheSessionCookie(): void
+    {
+        Assert::notEmpty($this->visitor->getCookieJar()->all(), 'The visitor has no cookie.');
+        $this->visitor->getCookieJar()->clear();
+    }
+
     #[When('/^the visitor follows the redirect$/')]
     public function theVisitorFollowsTheRedirect(): void
     {
@@ -249,6 +256,21 @@ final class VisitorContext implements Context
         $this->assertStatus($status);
     }
 
+    /**
+     * Neither a shared cache nor the browser may store the response: Cache-Control has "no-store" and "private" (next to
+     * what Symfony adds for a response that uses the session).
+     */
+    #[Then('/^the response may not be stored by any cache$/')]
+    public function theResponseMayNotBeStoredByAnyCache(): void
+    {
+        $cacheControl = (string) $this->response()->headers->get('Cache-Control');
+
+        Assert::true(
+            $this->response()->headers->hasCacheControlDirective('no-store') && $this->response()->headers->hasCacheControlDirective('private'),
+            sprintf('The response has the Cache-Control header "%s".', $cacheControl),
+        );
+    }
+
     #[Then('/^the response has the header "([^"]+)" with the value "([^"]*)"$/')]
     public function theResponseHasTheHeader(string $name, string $value): void
     {
@@ -293,7 +315,8 @@ final class VisitorContext implements Context
         Assert::same(
             $this->response()->getStatusCode(),
             $status,
-            sprintf("The response status is %%s, expected %%s. Response:\n%s", mb_substr((string) $this->response()->getContent(), 0, 1500)),
+            // the message is a format string of Assert::same(), the content of a login page has "%" in its CSS
+            sprintf("The response status is %%s, expected %%s. Response:\n%s", str_replace('%', '%%', mb_substr((string) $this->response()->getContent(), 0, 1500))),
         );
     }
 

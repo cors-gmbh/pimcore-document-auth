@@ -1,134 +1,98 @@
 [![CORS - One system. Down to the Core.](https://raw.githubusercontent.com/cors-gmbh/.github/refs/heads/main/cors-banner.jpg)](https://cors.gmbh)
 
-CORS Document Auth
---------
+# cors/document-auth
 
-> This bundle is released under the [MIT license](LICENSE.md).
-> The 2026.x line supports Pimcore 2026 only. For Pimcore 10–12 use the `12.x` branch.
+Protects Pimcore documents with a username and password that editors set as document properties, either with HTTP
+basic auth (default) or with a login form. Use it for staging previews, campaign pages or small members-only areas
+without a user database.
 
-This bundle protects Pimcore documents with a username and password based on document properties,
-either with HTTP basic auth (default) or with a login form.
+> [!NOTE]
+> Branch `2026.x` supports Pimcore 2026 only. For Pimcore 10–12 use branch `12.x`.
 
-Set these properties on a document. The bundle ships them as predefined properties ("Document
-Auth: …"), so they can be picked in the properties tab of Pimcore Studio:
+## Features
 
- - **password_enabled** Checkbox: enables or disables the password
- - **password_username** Text: username
- - **password_password** Text: password as raw text
- - **password_mode** Text (optional): `basic` or `form`, overrides the configured default mode (see [Login Mode](#login-mode))
- - **password_template** Text (optional): Twig template of the login form, overrides the configured template (see [Login Template](#login-template))
-
-Requests from Pimcore Studio (edit mode, preview) are not protected.
+- Protection per document, inherited by its children, configured in the document's properties tab.
+- Two login modes: HTTP basic auth or a login form rendered on the protected URL; default per project, override per
+  document.
+- Login form template that you can restyle with CSS custom properties and Twig blocks, or replace per document.
+- One login grants access to all documents with the same credentials; changing a document's credentials ends existing
+  logins.
+- Edit mode and preview in Pimcore Studio stay accessible for logged-in Pimcore users.
 
 ## Requirements
 
- - PHP 8.4 or 8.5
- - Pimcore ^2026.2
+| Package | Version |
+| --- | --- |
+| PHP | 8.4 or 8.5 |
+| `pimcore/pimcore` | `^2026.2` |
 
 ## Installation
 
-1. Install the bundle: ```composer require cors/document-auth```
-2. Enable the bundle: ```bin/console pimcore:bundle:enable CORSDocumentAuthBundle```
-3. Add the security config below to your project's security config
+1. Require the bundle:
 
-## Security Config
-```yaml
-security:
-    providers:
-        document_auth_provider:
-            id: CORS\Bundle\DocumentAuthBundle\Security\UserProvider
+   ```bash
+   composer require cors/document-auth
+   ```
 
-    firewalls:
-        # after the Pimcore Studio firewall
-        document_auth:
-            request_matcher: CORS\Bundle\DocumentAuthBundle\Security\RequestMatcher
-            provider: document_auth_provider
-            custom_authenticators:
-                - CORS\Bundle\DocumentAuthBundle\Security\DocumentAuthenticator
+2. Register it in `config/bundles.php`:
 
-    access_control:
-        # as the last entry
-        - { path: ^/, roles: ROLE_USER, attributes: { '_firewall_context': 'document_auth' } }
-```
+   ```php
+   return [
+       // …
+       CORS\Bundle\DocumentAuthBundle\CORSDocumentAuthBundle::class => ['all' => true],
+   ];
+   ```
 
-The bundle registers the password hasher for its users itself, a `password_hashers` entry is not
-needed.
+3. Add the user provider, firewall and access-control rule to your `config/packages/security.yaml`:
 
-A login grants access to all documents with the same username and password. Documents with other
-credentials ask for a new login, and changing the credentials of a document ends existing logins.
+   ```yaml
+   security:
+       providers:
+           document_auth_provider:
+               id: CORS\Bundle\DocumentAuthBundle\Security\UserProvider
 
-## Login Mode
-```yaml
-cors_document_auth:
-    # "basic" (default): HTTP basic auth, the browser shows its login dialog
-    # "form": a login form is rendered on the protected document URL itself
-    mode: form
-    realm: Site                     # basic auth realm (mode "basic")
-    form:
-        template: '@CORSDocumentAuth/login.html.twig'
-        csrf_protection: true       # needs framework.csrf_protection
-```
+       firewalls:
+           # after the Pimcore Studio firewall
+           document_auth:
+               request_matcher: CORS\Bundle\DocumentAuthBundle\Security\RequestMatcher
+               provider: document_auth_provider
+               custom_authenticators:
+                   - CORS\Bundle\DocumentAuthBundle\Security\DocumentAuthenticator
 
-Use `form` when the application sits behind another HTTP basic auth (e.g. on a load balancer or
-reverse proxy of a staging system): both would need the `Authorization` header, which the browser
-can only fill with one set of credentials. In `form` mode the login is kept in the session and the
-`Authorization` header stays untouched.
+       access_control:
+           # as the last entry
+           - { path: ^/, roles: ROLE_USER, attributes: { '_firewall_context': 'document_auth' } }
+   ```
 
-The mode can be set per environment, e.g. with a `when@staging:` block, and per document with the
-property `password_mode` (`basic` or `form`, inheritable like the other properties). Other values
-fall back to the configured mode.
+The firewall only matches requests for documents with `password_enabled` set. The bundle registers the password
+hasher for its users itself; you need no `password_hashers` entry.
 
-## Login Template
+## Usage
 
-The login form (mode `form`) is rendered with, in this order of precedence:
+Set these properties on a document. The bundle ships them as predefined properties (*Document Auth: …*), so editors can
+pick them in the properties tab in Pimcore Studio. All of them are inheritable, so a protected document also protects
+its children.
 
-1. the template in the document property `password_template` (inheritable), if it exists
-2. `cors_document_auth.form.template`
-3. `@CORSDocumentAuth/login.html.twig`, which can also be overridden in
-   `templates/bundles/CORSDocumentAuthBundle/login.html.twig`
+| Property | Type | Description |
+| --- | --- | --- |
+| `password_enabled` | Checkbox | Enables the protection. |
+| `password_username` | Text | Username. |
+| `password_password` | Text | Password, stored as plain text in the property. |
+| `password_mode` | Select (optional) | `basic` or `form`; overrides the configured default mode. Other values or an empty value use the default. |
+| `password_template` | Text (optional) | Twig template of the login form (mode `form`), e.g. `document-auth/customer.html.twig`. |
 
-For a customer CI, extend the default template and override only what differs. Colors, font and
-radius are CSS custom properties:
+Fill in both username and password: if one is empty, no login succeeds and the document stays locked. Requests from
+Pimcore Studio (edit mode, preview) by a logged-in Pimcore user are not protected.
 
-```twig
-{% extends '@CORSDocumentAuth/login.html.twig' %}
+A login grants access to all documents with the same username and password. Documents with other credentials ask for a
+new login.
 
-{% block theme %}
-    :root {
-        --document-auth-primary: #e30613;
-        --document-auth-background: #1d1d1b;
-        --document-auth-font: "Inter", sans-serif;
-        --document-auth-radius: 0;
-    }
-{% endblock %}
+## Documentation
 
-{% block head %}
-    <link rel="stylesheet" href="{{ asset('build/app.css') }}">
-{% endblock %}
-
-{% block logo %}
-    <img class="document-auth__logo" src="/static/logo.svg" alt="Customer">
-{% endblock %}
-```
-
-Available blocks: `title`, `stylesheets`, `theme`, `head`, `body_attributes`, `body`, `logo`,
-`heading`, `error`, `fields`, `hidden_fields`, `submit`, `footer`. Custom properties:
-`--document-auth-primary`, `-primary-text`, `-background`, `-surface`, `-text`, `-border`,
-`-error-background`, `-error-text`, `-radius`, `-font`.
-
-A completely own template receives `document`, `error`, `last_username`, `csrf_token`,
-`form_marker` and `action`. The form must post `_username`, `_password`, `_csrf_token` and a
-field named after `form_marker` to `action`. Texts use the translation domain `cors_document_auth`.
-
-Protect the login against brute force with Symfony's
-[login throttling](https://symfony.com/doc/current/security.html#limiting-login-attempts)
-(`login_throttling` on the `document_auth` firewall, requires `symfony/rate-limiter`).
-
-### Upgrading from the `http_basic` config
-
-The previous firewall config with `http_basic` and the `InMemoryUser` password hasher keeps
-working. Switching to `custom_authenticators` as shown above enables the `mode` option. Existing
-sessions of the old config require a new login once.
+- [Configuration](docs/01-configuration.md) – `cors_document_auth` options, choosing the login mode, upgrading from
+  the old `http_basic` setup.
+- [Login form](docs/02-login-form.md) – customizing or replacing the login template, translations, brute-force
+  protection.
 
 ## Development
 
@@ -151,7 +115,7 @@ Studio is then served at `https://cors-pimcore-document-auth.dev.localhost/pimco
 with the properties above is protected in the harness.
 
 Pimcore 2026 refuses to boot without a registered instance: the instance identifier
-(`cors-pimcore-document-auth`) is committed in `config/license.yaml`, and
+(`cors-pimcore-document-auth`) is committed in `.env` (read by `config/license.yaml`), and
 `PIMCORE_ENCRYPTION_SECRET` plus `PIMCORE_PRODUCT_KEY` go into your uncommitted `.env.local`.
 CI reads the same values from the repository secrets `PIMCORE_ENCRYPTION_SECRET`,
 `PIMCORE_INSTANCE_IDENTIFIER` and `PIMCORE_PRODUCT_KEY` (`.github/workflows/static.yaml`).

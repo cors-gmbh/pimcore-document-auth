@@ -138,6 +138,8 @@ docker compose exec php vendor/bin/phpunit --testsuite unit
 docker compose exec -e PIMCORE_FUNCTIONAL=1 php vendor/bin/phpunit
 ```
 
+The Behat features run on CoreShop's testing kit, see [Running the Tests](docs/running-the-tests.md).
+
 ## License
 
 [MIT](https://opensource.org/license/mit), see [LICENSE.md](LICENSE.md).

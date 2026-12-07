@@ -1,0 +1,76 @@
+services:
+    _defaults:
+        public: true
+
+    # Services
+
+    # Test environment only: the Behat workflow of CI runs coreshop:install, see the class.
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Command\CoreShopInstallPlaceholderCommand:
+        public: false
+        tags:
+            - { name: console.command }
+
+    # Test environment only: renders the snippets of the scenarios, see the class.
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Controller\SnippetController:
+        autowire: true
+        autoconfigure: true
+        tags: ['controller.service_arguments']
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\Visitor:
+        arguments:
+            - '@kernel'
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\AuthConfiguration:
+        arguments:
+            # The services the bundle's services.yaml hands to the authenticator, by their ids there
+            - !service_locator
+                CORS\Bundle\DocumentAuthBundle\Security\UserProvider: '@CORS\Bundle\DocumentAuthBundle\Security\UserProvider'
+                Pimcore\Http\Request\Resolver\DocumentResolver: '@Pimcore\Http\Request\Resolver\DocumentResolver'
+                twig: '@twig'
+                security.csrf.token_manager: '@?security.csrf.token_manager'
+
+    # Test environment only: the authenticator of the document_auth firewall follows the configuration of a scenario
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Security\ScenarioDocumentAuthenticator:
+        decorates: CORS\Bundle\DocumentAuthBundle\Security\DocumentAuthenticator
+        arguments:
+            - '@.inner'
+            - '@CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\AuthConfiguration'
+
+    # Hooks
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Hook\DocumentAuthContext:
+        tags:
+            - { name: fob.context_service }
+
+    # Setup
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\DocumentContext:
+        arguments:
+            - '@CoreShop\Bundle\TestBundle\Service\SharedStorage'
+        tags:
+            - { name: fob.context_service }
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\ConfigurationContext:
+        arguments:
+            - '@CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\AuthConfiguration'
+        tags:
+            - { name: fob.context_service }
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Setup\PimcoreUserContext:
+        tags:
+            - { name: fob.context_service }
+
+    # Domain
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\VisitorContext:
+        arguments:
+            - '@CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\Visitor'
+        tags:
+            - { name: fob.context_service }
+
+    CORS\Bundle\DocumentAuthBundle\Tests\Behat\Context\Domain\ConfigurationContext:
+        arguments:
+            - '@CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\AuthConfiguration'
+            - '@CORS\Bundle\DocumentAuthBundle\Tests\Behat\Service\Visitor'
+        tags:
+            - { name: fob.context_service }

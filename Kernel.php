@@ -26,4 +26,14 @@ class Kernel extends PimcoreKernel
         // generic data index, …) is registered through config/bundles.php.
         $collection->addBundle(new CORSDocumentAuthBundle());
     }
+
+    #[\Override]
+    public function boot(): void
+    {
+        parent::boot();
+
+        // FriendsOfBehat creates the kernel itself, so the Behat contexts only see
+        // \Pimcore::getContainer() when the kernel registers itself here. Behat boots this class (BehatKernel).
+        \Pimcore::setKernel($this);
+    }
 }
